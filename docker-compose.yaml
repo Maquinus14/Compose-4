@@ -1,0 +1,28 @@
+# Versión del formato de Docker Compose.
+# La versión "3.9" es compatible con las funciones modernas de Compose.
+version: "3.9"
+
+services:
+  # Servicio de la aplicación Flask
+  fiesta_app:
+    # Construye la imagen usando el Dockerfile dentro de ./app
+    build:
+      context: ./app # Ruta del directorio con el Dockerfile y código
+      dockerfile: Dockerfile
+    container_name: fiesta_app # Nombre fijo del contenedor
+    expose:
+      - "8000" # Expone el puerto 8000 solo dentro de la red Docker (no al host)
+    restart: unless-stopped # Reinicia el contenedor automáticamente si falla
+
+  # Servicio Nginx que actuará como proxy inverso para la app Flask
+  fiesta_nginx:
+    image: nginx:1.27-alpine # Imagen oficial ligera de Nginx
+    container_name: fiesta_nginx
+    depends_on:
+      - fiesta_app # Asegura que fiesta_app se inicie antes que Nginx
+    ports:
+      - "8080:80" # Mapea el puerto 80 del contenedor al 8080 del host
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # Monta la configuración personalizada de Nginx en modo solo lectura
+    restart: unless-stopped # Reinicia Nginx automáticamente si falla
